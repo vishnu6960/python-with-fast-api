@@ -1,0 +1,101 @@
+from fastapi import FastAPI, HTTPException
+from pydantic import BaseModel
+
+app = FastAPI(
+    title = "Notes Management API",
+    description = "Simple CRUD API using fast api",
+    version="1.0.0"
+)
+
+Notes = []
+
+next_id = 1
+
+class Note(BaseModel):
+    title: str
+    content: str
+    category: str | None = None
+
+@app.post("/notes")
+def create_note(note: Note):
+
+    global next_id
+
+    new_note = {
+        "id": next_id,
+        "title": note.title,
+        "content": note.content,
+        "category": note.category
+    }
+
+    Notes.append(new_note)
+    next_id += 1
+
+    return{
+        "message": "Note created successfully",
+        "data": new_note
+    }
+
+@app.get("/notes")
+def get_notes():
+    return Notes
+
+@app.get("/notes/{note_id}")
+def get_note(note_id: int):
+    for note in Notes:
+        if(note["id"] == note_id):
+            return note
+    
+    raise HTTPException(
+        status_code=404,
+        detail="note not found"
+    )
+
+@app.put("/notes/{note_id}")
+def update_note(note_id: int, updated_note: Note):
+    for note in Notes:
+        if note["id"] == note_id:
+            
+            note["title"] = updated_note.title
+            note["content"] = updated_note.content
+            note["category"] = updated_note.category
+
+            return{
+                "message": "Note udpated successfully",
+                "data": note
+            }
+
+    raise HTTPException(
+        status_code=404,
+        detail="Note not found"
+    )
+
+@app.delete("/notes/{note_id}")
+def delete_note(note_id: int):
+    for note in Notes:
+        if note["id"] == note_id:
+            Notes.remove(note)
+            
+            return{
+                "message": "Note deleted successfully"
+            }
+    
+    raise HTTPException(
+        status_code=404,
+        detail="Note not found"
+    )
+
+
+
+
+@app.get("/")
+def home():
+    
+    return{
+        "message": "Notes management api is running"
+    }
+
+
+
+
+
